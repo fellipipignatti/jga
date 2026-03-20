@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JGA — Importar Planilha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<style>
+  .import-zone {
+    border: 2px dashed var(--border-mid);
+    border-radius: var(--radius-lg);
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: var(--bg-surface);
+    position: relative;
+  }
+  .import-zone:hover, .import-zone.drag-over {
+    border-color: var(--accent-blue);
+    background: rgba(59,139,212,.05);
+  }
+  .import-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .import-icon {
+    width: 56px; height: 56px; margin: 0 auto 16px;
+    background: rgba(59,139,212,.1);
+    border: 1px solid rgba(59,139,212,.25);
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent-blue);
+  }
+  .import-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+  .import-sub   { font-size: 13px; color: var(--text-muted); }
+  .import-sub strong { color: var(--accent-blue); }
+
+  /* Progress */
+  .progress-wrap { display:none; margin-top: 24px; }
+  .progress-wrap.show { display: block; }
+  .progress-bar-outer { background: var(--bg-hover); border-radius: 4px; height: 6px; overflow: hidden; margin: 8px 0; }
+  .progress-bar-inner { height: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal)); transition: width .3s; }
+  .progress-label { font-size: 12px; color: var(--text-secondary); font-family: var(--font-mono); }
+
+  /* Result card */
+  .result-card {
+    display: none;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; margin-top: 14px;
+    animation: fadeUp .3s forwards;
+  }
+  .result-card.show { display: block; }
+  .result-card.success { border-color: rgba(29,158,117,.3); }
+  .result-card.error   { border-color: rgba(226,75,74,.3); }
+
+  .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .result-icon   { width: 36px; height: 36px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .result-icon.success { background: rgba(29,158,117,.12); color: var(--accent-teal); }
+  .result-icon.error   { background: rgba(226,75,74,.12);  color: var(--accent-red); }
+  .result-title  { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .result-sub    { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .result-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 16px; }
+  .result-stat  { background: var(--bg-hover); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .result-stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+  .result-stat-val   { font-size: 16px; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); margin-top: 2px; }
+
+  .confirm-btn {
+    width: 100%; padding: 12px; border-radius: var(--radius-md); border: none; cursor: pointer;
+    font-family: var(--font-display); font-size: 14px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal));
+    color: #fff; transition: opacity .2s;
+  }
+  .confirm-btn:hover { opacity: .9; }
+  .confirm-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Periods list */
+  .period-list { display: flex; flex-direction: column; gap: 8px; }
+  .period-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 12px 16px;
+    transition: border-color .2s;
+  }
+  .period-item.active-period { border-color: rgba(59,139,212,.35); background: rgba(59,139,212,.05); }
+  .period-item:hover { border-color: var(--border-mid); }
+  .period-badge { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); min-width: 80px; }
+  .period-meta  { flex: 1; font-size: 12px; color: var(--text-muted); }
+  .period-meta strong { color: var(--text-secondary); }
+  .period-actions { display: flex; gap: 6px; }
+  .btn-sm {
+    font-size: 11px; padding: 4px 10px; border-radius: 5px;
+    border: 1px solid var(--border-mid); background: transparent;
+    color: var(--text-secondary); cursor: pointer; font-family: var(--font-display);
+    transition: .15s;
+  }
+  .btn-sm:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .btn-sm.primary { border-color: rgba(59,139,212,.4); color: var(--accent-blue); }
+  .btn-sm.danger  { border-color: rgba(226,75,74,.3);  color: var(--accent-red); }
+  .btn-sm.active-btn { background: rgba(59,139,212,.12); }
+
+  .empty-state { text-align: center; padding: 32px; color: var(--text-muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-mark">JGA</div>
+    <div class="logo-text"><span class="logo-title">Construções</span><span class="logo-sub">Gestão Operacional</span></div>
+  </div>
+  <div class="sidebar-consultant">
+    <div class="consultant-avatar">FP</div>
+    <div class="consultant-info"><span class="consultant-name">Fellipi</span><span class="consultant-role">Consultor de Negócios</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Principal</div>
+    <a href="../index.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Visão Geral</a>
+    <div class="nav-section-label">Análise Financeira</div>
+    <a href="margens.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>Margens & Custos</a>
+    <a href="obras.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Por Obra</a>
+    <a href="deficit.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>Déficit / Excedente</a>
+    <a href="evolucao.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>Evolução Períodos</a>
+    <div class="nav-section-label">Equipe</div>
+    <a href="colaboradores.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Colaboradores</a>
+    <div class="nav-section-label">Dados</div>
+    <a href="importar.html" class="nav-item active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Importar Planilha</a>
+  </nav>
+  <div class="sidebar-period">
+    <span class="period-label">Período ativo</span>
+    <span class="period-value" id="active-period-label">—</span>
+  </div>
+</aside>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Importar Planilha</h1>
+      <span class="page-subtitle">Carregue um novo período de produção</span>
+    </div>
+  </header>
+
+  <div style="max-width:720px;margin-top:28px">
+
+    <!-- Drop zone -->
+    <div class="card" style="animation-delay:.05s;padding:0;overflow:hidden">
+      <div class="card-header" style="padding:18px 24px 14px">
+        <h2 class="card-title">Carregar nova planilha</h2>
+        <span class="card-tag">.xlsx · todas as abas</span>
+      </div>
+      <div style="padding:0 24px 24px">
+        <div class="import-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+          <div class="import-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="import-title">Arraste a planilha aqui</div>
+          <div class="import-sub">ou <strong>clique para selecionar</strong> o arquivo .xlsx</div>
+          <div class="import-sub" style="margin-top:8px">Lê automaticamente: Projeção e Custos · Valores · Dados Cadastro</div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-label" id="progressLabel">Lendo arquivo...</div>
+          <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <div class="result-icon" id="resultIcon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <div class="result-title" id="resultTitle">Planilha lida com sucesso</div>
+          <div class="result-sub"  id="resultSub"></div>
+        </div>
+      </div>
+
+      <div class="result-stats" id="resultStats"></div>
+
+      <!-- Period selector -->
+      <div style="margin-bottom:16px">
+        <label style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:8px">Período detectado</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;display:block">Mês</label>
+            <select id="selMes" style="width:100%;padding:8px 10px;background:var(--bg-hover);border:1px solid var(--border-mid);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-display);font-size:13px">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+              <option value="3">Março</option><option value="4">Abril</option>
+              <option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option>
+              <option value="9">Setembro</option><option value="10">Outubro</option>
+              <option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;display:block">Ano</label>
+            <input type="number" id="selAno" min="2020" max="2035" value="2026"
+              style="width:100%;padding:8px 10px;background:var(--bg-hover);border:1px solid var(--border-mid);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-mono);font-size:13px">
+          </div>
+        </div>
+      </div>
+
+      <button class="confirm-btn" id="confirmBtn" onclick="confirmImport()">
+        Confirmar importação e ativar período
+      </button>
+    </div>
+
+    <!-- Saved periods -->
+    <div class="card" style="margin-top:14px;animation-delay:.15s;padding:0;overflow:hidden">
+      <div class="card-header" style="padding:18px 24px 14px">
+        <h2 class="card-title">Períodos salvos</h2>
+        <span class="card-tag" id="periods-count">0 importados</span>
+      </div>
+      <div style="padding:0 16px 16px" id="periodsList">
+        <div class="empty-state">Nenhum período importado ainda.<br>O padrão Mar/2026 está sendo usado.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="page-footer">Dashboard JGA · Consultor Fellipi Pereira · Produção 4</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+let parsedData = null;
+
+// ── Drag and drop ──────────────────────────────────────────
+const zone = document.getElementById('dropZone');
+zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+// ── File handler ───────────────────────────────────────────
+async function handleFile(file) {
+  if (!file) return;
+  if (!file.name.match(/\.xlsx?$/i)) {
+    showError('Formato inválido. Envie um arquivo .xlsx');
+    return;
+  }
+
+  setProgress(10, 'Lendo arquivo...');
+
+  try {
+    setProgress(30, 'Processando abas...');
+    parsedData = await JGA.parseXLSX(file);
+    setProgress(80, 'Extraindo dados...');
+
+    await new Promise(r => setTimeout(r, 300));
+    setProgress(100, 'Concluído!');
+
+    await new Promise(r => setTimeout(r, 400));
+    showResult(file.name, parsedData);
+  } catch(err) {
+    showError('Erro ao processar: ' + err.message);
+  }
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressWrap').classList.add('show');
+  document.getElementById('progressBar').style.width  = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function showResult(filename, data) {
+  document.getElementById('progressWrap').classList.remove('show');
+  const card = document.getElementById('resultCard');
+  card.className = 'result-card show success';
+
+  document.getElementById('resultIcon').className  = 'result-icon success';
+  document.getElementById('resultTitle').textContent = 'Planilha lida com sucesso';
+  document.getElementById('resultSub').textContent   = filename;
+
+  const obrasAtivas = data.obras.filter(o => o.meta > 0).length;
+  document.getElementById('resultStats').innerHTML = `
+    <div class="result-stat">
+      <div class="result-stat-label">Obras lidas</div>
+      <div class="result-stat-val" style="color:var(--accent-blue)">${data.obras.length}</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-label">Obras ativas</div>
+      <div class="result-stat-val" style="color:var(--accent-green)">${obrasAtivas}</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-label">Colaboradores</div>
+      <div class="result-stat-val" style="color:var(--accent-amber)">${data.colaboradores.length}</div>
+    </div>
+  `;
+
+  // Pre-fill period selectors from detected date
+  if (data.mes) document.getElementById('selMes').value = data.mes;
+  if (data.ano) document.getElementById('selAno').value = data.ano;
+
+  card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function showError(msg) {
+  document.getElementById('progressWrap').classList.remove('show');
+  const card = document.getElementById('resultCard');
+  card.className = 'result-card show error';
+  document.getElementById('resultIcon').className  = 'result-icon error';
+  document.getElementById('resultIcon').innerHTML  = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+  document.getElementById('resultTitle').textContent = 'Erro na importação';
+  document.getElementById('resultSub').textContent   = msg;
+  document.getElementById('resultStats').innerHTML   = '';
+  document.getElementById('confirmBtn').disabled     = true;
+}
+
+// ── Confirm import ─────────────────────────────────────────
+function confirmImport() {
+  if (!parsedData) return;
+  const mes = parseInt(document.getElementById('selMes').value);
+  const ano = parseInt(document.getElementById('selAno').value);
+  const id  = JGA.makePeriodId(mes, ano);
+
+  const periodo = {
+    id, mes, ano,
+    label:       JGA.makePeriodLabel(mes, ano),
+    source:      'upload',
+    importedAt:  new Date().toISOString(),
+    obras:        parsedData.obras,
+    colaboradores:parsedData.colaboradores,
+    funcoes:      parsedData.funcoes,
+  };
+
+  JGA.Storage.set(id, periodo);
+  JGA.Storage.setActive(id);
+
+  document.getElementById('confirmBtn').textContent = '✓ Importado com sucesso!';
+  document.getElementById('confirmBtn').disabled    = true;
+  document.getElementById('active-period-label').textContent = periodo.label;
+
+  renderPeriods();
+
+  setTimeout(() => {
+    window.location.href = '../index.html';
+  }, 1200);
+}
+
+// ── Render saved periods ───────────────────────────────────
+function renderPeriods() {
+  const list    = JGA.Storage.list();
+  const activeId= JGA.Storage.activeId();
+  const wrap    = document.getElementById('periodsList');
+  const count   = document.getElementById('periods-count');
+
+  count.textContent = list.length + ' importado' + (list.length !== 1 ? 's' : '');
+
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty-state">Nenhum período importado ainda.<br>O padrão Mar/2026 está sendo usado.</div>';
+    return;
+  }
+
+  wrap.innerHTML = '<div class="period-list">' + list.map(p => `
+    <div class="period-item ${p.id === activeId ? 'active-period' : ''}">
+      <div class="period-badge">${p.label}</div>
+      <div class="period-meta">
+        <strong>${p.obras.filter(o=>o.meta>0).length} obras ativas</strong> ·
+        ${p.colaboradores.length} colaboradores ·
+        importado ${p.importedAt ? new Date(p.importedAt).toLocaleDateString('pt-BR') : '—'}
+        ${p.id === activeId ? ' · <span style="color:var(--accent-teal)">ativo</span>' : ''}
+      </div>
+      <div class="period-actions">
+        ${p.id !== activeId ? `<button class="btn-sm primary" onclick="setActive('${p.id}')">Ativar</button>` : '<span class="btn-sm active-btn">Ativo</span>'}
+        <button class="btn-sm danger" onclick="deletePeriod('${p.id}')">Remover</button>
+      </div>
+    </div>
+  `).join('') + '</div>';
+}
+
+function setActive(id) {
+  JGA.Storage.setActive(id);
+  const p = JGA.Storage.get(id);
+  if (p) document.getElementById('active-period-label').textContent = p.label;
+  renderPeriods();
+}
+
+function deletePeriod(id) {
+  if (!confirm('Remover este período do histórico?')) return;
+  JGA.Storage.delete(id);
+  if (JGA.Storage.activeId() === id) JGA.Storage.setActive(DEFAULT_PERIOD.id);
+  renderPeriods();
+}
+
+// ── Init ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const active = JGA.getPeriodo();
+  document.getElementById('active-period-label').textContent = active.label;
+  renderPeriods();
+});
+</script>
+</body>
+</html>

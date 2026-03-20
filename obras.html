@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JGA — Evolução de Períodos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-mark">JGA</div>
+    <div class="logo-text"><span class="logo-title">Construções</span><span class="logo-sub">Gestão Operacional</span></div>
+  </div>
+  <div class="sidebar-consultant">
+    <div class="consultant-avatar">FP</div>
+    <div class="consultant-info"><span class="consultant-name">Fellipi</span><span class="consultant-role">Consultor de Negócios</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Principal</div>
+    <a href="../index.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Visão Geral</a>
+    <div class="nav-section-label">Análise Financeira</div>
+    <a href="margens.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>Margens & Custos</a>
+    <a href="obras.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Por Obra</a>
+    <a href="deficit.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Déficit / Excedente</a>
+    <a href="evolucao.html" class="nav-item active"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>Evolução Períodos</a>
+    <div class="nav-section-label">Equipe</div>
+    <a href="colaboradores.html" class="nav-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Colaboradores</a>
+      <div class="nav-section-label">Dados</div>
+    <a href="importar.html" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Importar Planilha
+    </a>
+  </nav>
+  <div class="sidebar-period"><span class="period-label">Período ativo</span><span class="period-value" id="active-period-label">Fev–Mar 2026</span></div>
+</aside>
+
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Evolução de Períodos</h1>
+      <span class="page-subtitle">Comparativo Dez/2025 → Mar/2026</span>
+    </div>
+  </header>
+
+  <section class="kpi-grid" style="margin-top:28px">
+    <div class="kpi-card kpi-success" style="animation-delay:.05s">
+      <div class="kpi-label">Crescimento da meta (Dez→Mar)</div>
+      <div class="kpi-value accent-green">+24,5%</div>
+      <div class="kpi-sub">R$ 436k → R$ 543,5k</div>
+    </div>
+    <div class="kpi-card" style="animation-delay:.10s">
+      <div class="kpi-label">Crescimento do custo MOB</div>
+      <div class="kpi-value accent-amber">+19,2%</div>
+      <div class="kpi-sub">R$ 289k → R$ 344,7k</div>
+    </div>
+    <div class="kpi-card kpi-success" style="animation-delay:.15s">
+      <div class="kpi-label">Melhora no déficit</div>
+      <div class="kpi-value accent-green">−R$ 325k</div>
+      <div class="kpi-sub">Dez: −436k → Mar: −110k</div>
+    </div>
+  </section>
+
+  <!-- Line chart - evolução da meta e custo -->
+  <div class="card" style="margin-top:14px;animation-delay:.20s">
+    <div class="card-header">
+      <h2 class="card-title">Evolução: meta vs custo de mão de obra</h2>
+      <span class="card-tag">Dez/2025 → Mar/2026</span>
+    </div>
+    <div class="chart-wrap" style="height:280px"><canvas id="chartEvol"></canvas></div>
+  </div>
+
+  <div class="two-col" style="margin-top:14px">
+    <div class="card" style="animation-delay:.25s">
+      <div class="card-header"><h2 class="card-title">Evolução do déficit acumulado</h2></div>
+      <div class="chart-wrap" style="height:240px"><canvas id="chartDefEvol"></canvas></div>
+    </div>
+    <div class="card" style="animation-delay:.30s">
+      <div class="card-header"><h2 class="card-title">Margem bruta por período</h2></div>
+      <div class="chart-wrap" style="height:240px"><canvas id="chartMargemEvol"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Tabela de períodos -->
+  <div class="card" style="margin-top:14px;animation-delay:.35s;padding:0;overflow:hidden">
+    <div class="card-header" style="padding:18px 24px 0"><h2 class="card-title">Resumo por período</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Período</th>
+            <th class="td-right">Meta medição</th>
+            <th class="td-right">Custo MOB</th>
+            <th class="td-right">Margem bruta</th>
+            <th class="td-right">Lucro proj.</th>
+            <th class="td-right">Déficit acum.</th>
+          </tr>
+        </thead>
+        <tbody id="evol-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer class="page-footer">Dashboard JGA · Consultor Fellipi Pereira · Produção 4 · Fev–Mar 2026</footer>
+</main>
+
+<script src="../js/data.js"></script>
+<script src="../js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const P = JGA.periodos;
+  const periodos = Object.values(P);
+  const labels = periodos.map(p => p.label);
+
+  // Tabela
+  const tb = document.getElementById('evol-tbody');
+  periodos.forEach(p => {
+    const m = p.meta > 0 ? ((p.meta - p.custo) / p.meta * 100).toFixed(1) : '—';
+    const tr = document.createElement('tr');
+    const dColor = p.deficit < 0 ? 'var(--accent-red)' : 'var(--accent-green)';
+    tr.innerHTML = `
+      <td class="td-obra">${p.label}</td>
+      <td class="td-right td-mono">${JGA.fmt(p.meta)}</td>
+      <td class="td-right td-mono">${JGA.fmt(p.custo)}</td>
+      <td class="td-right td-mono" style="color:var(--accent-green)">${m}%</td>
+      <td class="td-right td-mono" style="color:var(--accent-teal)">${JGA.fmt(p.lucro)}</td>
+      <td class="td-right td-mono" style="color:${dColor}">${JGA.fmt(p.deficit)}</td>
+    `;
+    tb.appendChild(tr);
+  });
+
+  // Chart evolução meta vs custo
+  new Chart(document.getElementById('chartEvol'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Meta de medição', data:periodos.map(p=>p.meta), borderColor:'#3B8BD4', backgroundColor:'rgba(59,139,212,.1)', fill:true, tension:.4, pointRadius:5, pointBackgroundColor:'#3B8BD4' },
+        { label:'Custo MOB',       data:periodos.map(p=>p.custo), borderColor:'#E24B4A', backgroundColor:'rgba(226,75,74,.08)', fill:true, tension:.4, pointRadius:5, pointBackgroundColor:'#E24B4A' },
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#8b91a8',font:{size:12},boxWidth:12}}},
+      scales:{x:{ticks:{color:'#8b91a8'},grid:{color:'rgba(255,255,255,.04)'}},
+              y:{ticks:{color:'#8b91a8',callback:v=>'R$'+Math.round(v/1000)+'k'},grid:{color:'rgba(255,255,255,.04)'}}}
+    }
+  });
+
+  // Chart deficit evolução
+  new Chart(document.getElementById('chartDefEvol'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label:'Déficit acumulado',
+        data: periodos.map(p=>p.deficit),
+        borderColor:'#EF9F27', backgroundColor:'rgba(239,159,39,.08)', fill:true, tension:.4,
+        pointRadius:5, pointBackgroundColor:'#EF9F27'
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8b91a8'},grid:{color:'rgba(255,255,255,.04)'}},
+              y:{ticks:{color:'#8b91a8',callback:v=>(v<0?'−':'')+'R$'+Math.abs(Math.round(v/1000))+'k'},grid:{color:'rgba(255,255,255,.04)'}}}
+    }
+  });
+
+  // Chart margem evolução
+  new Chart(document.getElementById('chartMargemEvol'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label:'Margem bruta (%)',
+        data: periodos.map(p => p.meta > 0 ? ((p.meta-p.custo)/p.meta*100).toFixed(1) : 0),
+        backgroundColor:'rgba(29,158,117,.5)', borderColor:'#1D9E75', borderWidth:1, borderRadius:4
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#8b91a8'},grid:{color:'rgba(255,255,255,.04)'}},
+              y:{ticks:{color:'#8b91a8',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'}}}
+    }
+  });
+});
+</script>
+</body>
+</html>
